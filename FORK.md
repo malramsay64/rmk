@@ -63,12 +63,12 @@ cs = "P0_06"
 
 ## Updating from upstream
 
-`main` mirrors upstream; the fork's commits sit on top in their own branch.
+`main` mirrors upstream; the fork's commits sit on top of it in the `fork` branch, which [malramsay64/keyboards](https://github.com/malramsay64/keyboards) builds against.
 
 ```console
 git fetch upstream
 git checkout main && git merge --ff-only upstream/main && git push origin main
-git checkout <fork-branch> && git rebase main
+git checkout fork && git rebase main && git push --force-with-lease origin fork
 ```
 
 Conflicts, if any, land in the files listed above. After rebasing, run from `rmk/`:
