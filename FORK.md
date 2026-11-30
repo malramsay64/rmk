@@ -9,6 +9,7 @@ This fork tracks [rmk-rs/rmk](https://github.com/rmk-rs/rmk) and adds two featur
 - A key press on the other hand, or on a bilateral (`*`) key, resolves the held key as **hold** at once.
 - A key press on the same hand resolves it as **tap** at once.
 - A tap-hold key on the same hand leaves both undecided, so modifiers on one hand can stack.
+- A home row mod pressed during a hold taps while that hold still applies if the hold is released first, so Ctrl + Shift, then J, gives Ctrl+Shift+J even when the mods come up before J.
 
 Hands come from the `L`, `R` and `*` markers in `layout.map`.
 
@@ -25,8 +26,8 @@ THUMB = { unilateral_tap = false, hold_on_other_press = true, enable_flow_tap = 
 
 | File | Change |
 | --- | --- |
-| `rmk/src/keyboard.rs` | Same-hand check in the `HoldOnOtherPress` arm of `make_decisions_for_keys` |
-| `rmk/tests/scenarios/morse_hrm_hold_on_other_press.toml` | Scenario tests (new file) |
+| `rmk/src/keyboard.rs` | In `make_decisions_for_keys`: the same-hand check in the `HoldOnOtherPress` arm, and the tap of waiting keys when a hold is released |
+| `rmk/tests/scenarios/morse_hrm_hold_on_other_press.toml`, `morse_hrm_nesting.toml` | Scenario tests (new files) |
 
 ## nice!view display (Sharp LS011B7DH03)
 

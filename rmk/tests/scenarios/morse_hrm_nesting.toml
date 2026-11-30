@@ -1,0 +1,174 @@
+# Nested tap-holds with home row mods resolved on press (`hold_on_other_press`
+# plus `unilateral_tap`), set up like a Miryoku keymap: mods on the home row,
+# layer keys on the thumbs, which are bilateral (`*`) so they trigger holds.
+#
+# Left:  MT(D, LCtrl)@(0,0) MT(F, LShift)@(0,1) A@(0,2)
+#        LT(1, Space)@(1,0) LT(2, Tab)@(1,1)  B@(1,2)
+# Right: MT(J, RShift)@(0,3) H@(0,4) K@(0,5)
+#        LT(3, Enter)@(1,3) Y@(1,4) U@(1,5)
+# Layer 1 puts Left/Down on H/K, layer 2 puts Kc9 on K, layer 3 puts Kc0 and
+# Minus under the left thumbs.
+
+[behavior.morse]
+enable_flow_tap = true
+prior_idle_time = "120ms"
+
+[behavior.morse.profiles]
+HRM = { unilateral_tap = true, hold_on_other_press = true, hold_timeout = "250ms" }
+THUMB = { unilateral_tap = false, hold_on_other_press = true, enable_flow_tap = false, hold_timeout = "200ms" }
+
+[layout]
+rows = 2
+cols = 6
+map = """
+(0,0,L) (0,1,L) (0,2,L) (0,3,R) (0,4,R) (0,5,R)
+(1,0,*) (1,1,*) (1,2,L) (1,3,*) (1,4,R) (1,5,R)
+"""
+
+[keymap]
+layers = 4
+
+[[keymap.layer]]
+keys = """
+MT(D, LCtrl, HRM)    MT(F, LShift, HRM)  A  MT(J, RShift, HRM)  H  K
+LT(1, Space, THUMB)  LT(2, Tab, THUMB)   B  LT(3, Enter, THUMB) Y  U
+"""
+
+[[keymap.layer]]
+keys = """
+_ _ _ _ Left Down
+_ _ _ _ _    _
+"""
+
+[[keymap.layer]]
+keys = """
+_ _ _ _ _ Kc9
+_ _ _ _ _ _
+"""
+
+[[keymap.layer]]
+keys = """
+_   _     _ _ _ _
+Kc0 Minus _ _ _ _
+"""
+
+[[test]]
+name = "two_mods_then_opposite_hand_hrm_tap"
+steps = [
+  { delay = 150 },
+  { press = [0, 0] },  # D: Ctrl
+  { press = [0, 1] },  # F: Shift, same hand: both wait
+  { tap = { pos = [0, 3], duration = 10 } },  # J, opposite hand: both hold, J taps
+  { release = [0, 1] },
+  { release = [0, 0] },
+]
+expect = [["LCtrl"], ["LCtrl", "LShift"], ["LCtrl", "LShift", "J"], ["LCtrl", "LShift"], ["LCtrl"], []]
+
+[[test]]
+name = "two_mods_then_opposite_hand_hrm_released_after_mods"
+steps = [
+  { delay = 150 },
+  { press = [0, 0] },  # D: Ctrl
+  { press = [0, 1] },  # F: Shift
+  { press = [0, 3] },  # J
+  { release = [0, 1] },  # Mods let go before J
+  { release = [0, 0] },
+  { release = [0, 3] },
+]
+expect = [["LCtrl"], ["LCtrl", "LShift"], ["LCtrl", "LShift", "J"], ["LCtrl", "J"], ["J"], []]
+
+[[test]]
+name = "mod_then_layer_tap"
+steps = [
+  { delay = 150 },
+  { press = [0, 0] },  # D: Ctrl
+  { tap = { pos = [1, 3], duration = 10 } },  # Enter thumb, tapped
+  { release = [0, 0] },
+]
+expect = [["LCtrl"], ["LCtrl", "Enter"], ["LCtrl"], []]
+
+[[test]]
+name = "two_mods_then_layer_hold_then_key"
+steps = [
+  { delay = 150 },
+  { press = [0, 0] },  # D: Ctrl
+  { press = [0, 1] },  # F: Shift
+  { press = [1, 0] },  # Space thumb: mods hold
+  { tap = { pos = [0, 4], duration = 10 } },  # H on layer 1: Left
+  { release = [1, 0] },
+  { release = [0, 1] },
+  { release = [0, 0] },
+]
+expect = [["LCtrl"], ["LCtrl", "LShift"], ["LCtrl", "LShift", "Left"], ["LCtrl", "LShift"], ["LCtrl"], []]
+
+[[test]]
+name = "layer_hold_then_tap_key_on_other_thumb"
+steps = [
+  { delay = 150 },
+  { press = [1, 3] },  # Enter thumb: layer 3
+  { tap = { pos = [1, 0] , duration = 10 } },  # Left thumb is Kc0 on layer 3
+  { release = [1, 3] },
+]
+expect = [["Kc0"], []]
+
+[[test]]
+name = "layer_hold_then_tap_transparent_layer_key"
+steps = [
+  { delay = 150 },
+  { press = [1, 0] },  # Space thumb: layer 1
+  { tap = { pos = [1, 1], duration = 10 } },  # Transparent on layer 1: Tab thumb, tapped
+  { release = [1, 0] },
+]
+expect = [["Tab"], []]
+
+[[test]]
+name = "nested_layer_holds"
+steps = [
+  { delay = 150 },
+  { press = [1, 0] },  # Space thumb: layer 1
+  { press = [1, 1] },  # Tab thumb (transparent on layer 1): layer 2
+  { tap = { pos = [0, 5], duration = 10 } },  # K on layer 2: Kc9
+  { release = [1, 1] },
+  { release = [1, 0] },
+]
+expect = [["Kc9"], []]
+
+[[test]]
+name = "layer_hold_then_hrm_tap"
+steps = [
+  { delay = 150 },
+  { press = [1, 0] },  # Space thumb: layer 1
+  { tap = { pos = [0, 0], duration = 10 } },  # D is transparent on layer 1: taps D
+  { release = [1, 0] },
+]
+expect = [["D"], []]
+
+[[test]]
+name = "released_tap_leaves_waiting_hrm_undecided"
+steps = [
+  { delay = 150 },
+  { press = [0, 1] },  # F
+  { press = [0, 2] },  # A, same hand: F taps
+  { delay = 150 },
+  { press = [0, 3] },  # J waits
+  { release = [0, 1] },  # F was a tap, so J keeps waiting
+  { release = [0, 2] },
+  { delay = 150 },
+  { tap = { pos = [0, 0], duration = 10 } },  # D, opposite hand: J holds
+  { release = [0, 3] },
+]
+expect = [["F"], ["F", "A"], ["A"], [], ["RShift"], ["RShift", "D"], ["RShift"], []]
+
+[[test]]
+name = "released_plain_key_leaves_waiting_hrm_undecided"
+steps = [
+  { delay = 150 },
+  { press = [0, 2] },  # A
+  { delay = 150 },
+  { press = [0, 3] },  # J waits
+  { release = [0, 2] },  # A is not a hold, so J keeps waiting
+  { delay = 150 },
+  { tap = { pos = [0, 0], duration = 10 } },  # D, opposite hand: J holds
+  { release = [0, 3] },
+]
+expect = [["A"], [], ["RShift"], ["RShift", "D"], ["RShift"], []]

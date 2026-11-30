@@ -703,6 +703,28 @@ impl<'a> Keyboard<'a> {
             decision_for_current_key = KeyBehaviorDecision::FlowTap;
         }
 
+        // A home row mod (hold_on_other_press with unilateral_tap) pressed while a hold is
+        // active (Shift, then J) decides only on its own release. If the hold is released
+        // first, the chord was meant: tap the waiting keys now, while the hold still applies.
+        if !event.pressed
+            && let Some(released) = self.held_buffer.find_source(event.source)
+            && let KeyState::ProcessedButReleaseNotReportedYet(fired) = released.state
+            && released.action.is_morse()
+            && fired != Self::action_from_pattern(self.keymap, &released.action, TAP)
+        {
+            for held_key in self.held_buffer.keys.iter().filter(|k| {
+                matches!(k.state, KeyState::Pressed(_))
+                    && k.press_time > released.press_time
+                    && k.action.is_morse()
+                    && Self::tap_hold_mode(self.keymap, &k.action) == MorseMode::HoldOnOtherPress
+                    && Self::is_unilateral_tap_enabled(self.keymap, &k.action)
+            }) {
+                debug!("Hold released before a key pressed during it: tap that key first");
+                let _ = decisions.push((held_key.event.source, HeldKeyDecision::UnilateralTap));
+                decision_for_current_key = KeyBehaviorDecision::CleanBuffer;
+            }
+        }
+
         // Whether the held buffer needs to be checked.
         let check_held_buffer = event.pressed
             || self
